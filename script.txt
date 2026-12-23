@@ -1,0 +1,273 @@
+--[[ 
+    UNIVERSAL AIMBOT GUI
+    Key: SKYNET_VIP
+    Toggle: RightControl
+]]
+
+local Library = {}
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+-- Configurações Iniciais
+local Settings = {
+    Enabled = false,
+    WallCheck = true,
+    Smooth = 0.1,
+    FOV_Enabled = true,
+    FOV_Radius = 150,
+    FOV_Visible = true,
+    MaxDistance = 1000,
+    Unlocked = true
+}
+
+-- Criação da Interface (GUI)
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "SkynetGui"
+ScreenGui.Name = "SkynetGui"
+local MainFrame = Instance.new("Frame")
+local Title = Instance.new("TextLabel")
+local Container = Instance.new("ScrollingFrame")
+local UIListLayout = Instance.new("UIListLayout")
+local FOVCircle = Instance.new("Frame")
+Title.Name = "Title"
+Title.Parent = MainFrame
+Title.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
+Title.Size = UDim2.new(1, 0, 0, 40)
+Title.Font = Enum.Font.GothamBold
+Title.Text = "Aimbot Rio RP"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextSize = 16
+
+local TitleCorner = Instance.new("UICorner")
+TitleCorner.CornerRadius = UDim.new(0, 10)
+TitleCorner.Parent = Title
+
+MainFrame.Size = UDim2.new(0, 220, 0, 300)
+MainFrame.Position = UDim2.new(0.5, -110, 0.5, -150)
+MainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+MainFrame.Visible = true
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 10)
+MainCorner.Parent = MainFrame
+Container.Name = "Container"
+Container.Parent = MainFrame
+Container.BackgroundTransparency = 1
+Container.Position = UDim2.new(0, 0, 0, 50)
+Container.Size = UDim2.new(1, 0, 1, -50)
+Container.CanvasSize = UDim2.new(0, 0, 2, 0)
+Container.ScrollBarThickness = 2
+
+UIListLayout.Parent = Container
+UIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+UIListLayout.Padding = UDim.new(0, 10)
+
+FOVCircle.Name = "FOVCircle"
+FOVCircle.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+FOVCircle.BackgroundTransparency = 0.5
+FOVCircle.AnchorPoint = Vector2.new(0.5, 0.5)
+FOVCircle.Position = UDim2.new(0.5, 0, 0.5, 0)
+FOVCircle.Size = UDim2.new(0, Settings.FOV_Radius * 2, 0, Settings.FOV_Radius * 2)
+FOVCircle.Visible = Settings.FOV_Visible
+local FOVCorner = Instance.new("UICorner")
+FOVCorner.CornerRadius = UDim.new(1, 0)
+FOVCorner.Parent = FOVCircle
+-- Função para criar Toggle
+local function CreateToggle(text, default, callback)
+    local ToggleBtn = Instance.new("TextButton")
+    local StatusLabel = Instance.new("TextLabel")
+    
+    ToggleBtn.Size = UDim2.new(0, 200, 0, 40)
+    ToggleBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+    ToggleBtn.Text = ""
+    ToggleBtn.Parent = Container
+    
+    local TCorner = Instance.new("UICorner")
+    TCorner.CornerRadius = UDim.new(0, 5)
+    TCorner.Parent = ToggleBtn
+    
+    StatusLabel.Size = UDim2.new(1, 0, 1, 0)
+    StatusLabel.BackgroundTransparency = 1
+    StatusLabel.Text = text .. ": " .. (default and "ON" or "OFF")
+    StatusLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    StatusLabel.Font = Enum.Font.Gotham
+    StatusLabel.Parent = ToggleBtn
+    
+    local state = default
+    ToggleBtn.MouseButton1Click:Connect(function()
+        state = not state
+        StatusLabel.Text = text .. ": " .. (state and "ON" or "OFF")
+        callback(state)
+    end)
+end
+
+-- Função para criar Slider (Smooth)
+local function CreateSlider(text, min, max, default, callback)
+    local SliderFrame = Instance.new("Frame")
+    local Label = Instance.new("TextLabel")
+    local Bar = Instance.new("Frame")
+    local Fill = Instance.new("Frame")
+    local SliderBtn = Instance.new("TextButton")
+
+    SliderFrame.Size = UDim2.new(0, 200, 0, 60)
+    SliderFrame.BackgroundTransparency = 1
+    SliderFrame.Parent = Container
+
+    Label.Size = UDim2.new(1, 0, 0, 20)
+    Label.BackgroundTransparency = 1
+    Label.Text = text .. ": " .. default
+    Label.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Label.Font = Enum.Font.Gotham
+    Label.Parent = SliderFrame
+
+    Bar.Size = UDim2.new(1, 0, 0, 10)
+    Bar.Position = UDim2.new(0, 0, 0, 30)
+    Bar.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+    Bar.Parent = SliderFrame
+    
+    local BCorner = Instance.new("UICorner")
+    BCorner.CornerRadius = UDim.new(1, 0)
+    BCorner.Parent = Bar
+
+    Fill.Size = UDim2.new((default - min) / (max - min), 0, 1, 0)
+    Fill.BackgroundColor3 = Color3.fromRGB(0, 120, 215)
+    Fill.Parent = Bar
+    
+    local FCorner = Instance.new("UICorner")
+    FCorner.CornerRadius = UDim.new(1, 0)
+    FCorner.Parent = Fill
+
+    SliderBtn.Size = UDim2.new(0, 20, 0, 20)
+    SliderBtn.Position = UDim2.new((default - min) / (max - min), -10, 0.5, -10)
+    SliderBtn.Text = ""
+    SliderBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    SliderBtn.Parent = Bar
+    
+    local SCorner = Instance.new("UICorner")
+    SCorner.CornerRadius = UDim.new(1, 0)
+    SCorner.Parent = SliderBtn
+
+    local dragging = false
+    SliderBtn.MouseButton1Down:Connect(function() dragging = true end)
+    UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then dragging = false end
+    end)
+
+    RunService.RenderStepped:Connect(function()
+        if dragging then
+            local mousePos = UserInputService:GetMouseLocation().X
+            local barPos = Bar.AbsolutePosition.X
+            local barWidth = Bar.AbsoluteSize.X
+            local percent = math.clamp((mousePos - barPos) / barWidth, 0, 1)
+            
+            Fill.Size = UDim2.new(percent, 0, 1, 0)
+            SliderBtn.Position = UDim2.new(percent, -10, 0.5, -10)
+            
+            local value = math.floor(min + (max - min) * percent * 10) / 10
+            Label.Text = text .. ": " .. value
+            callback(value)
+        end
+    end)
+end
+
+CreateToggle("Aimbot", false, function(v) Settings.Enabled = v end)
+CreateToggle("Wall Check", true, function(v) Settings.WallCheck = v end)
+CreateToggle("FOV Enabled", true, function(v) Settings.FOV_Enabled = v end)
+CreateToggle("FOV Visible", true, function(v) 
+    Settings.FOV_Visible = v 
+    FOVCircle.Visible = v
+end)
+CreateSlider("Smooth", 0.01, 1, 0.1, function(v) Settings.Smooth = v end)
+CreateSlider("FOV Radius", 10, 800, 150, function(v) 
+    Settings.FOV_Radius = v 
+    FOVCircle.Size = UDim2.new(0, v * 2, 0, v * 2)
+end)
+CreateSlider("Max Distance", 100, 5000, 1000, function(v) Settings.MaxDistance = v end)
+
+-- Lógica de Key
+-- Lógica de Key removida conforme solicitado
+
+-- Toggle do Painel e Arrastar GUI
+local dragging, dragInput, dragStart, startPos
+UserInputService.InputBegan:Connect(function(input)
+    if input.KeyCode == Enum.KeyCode.RightControl then
+        MainFrame.Visible = not MainFrame.Visible
+    end
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        local pos = UserInputService:GetMouseLocation()
+        if pos.X >= MainFrame.AbsolutePosition.X and pos.X <= MainFrame.AbsolutePosition.X + MainFrame.AbsoluteSize.X and
+           pos.Y >= MainFrame.AbsolutePosition.Y and pos.Y <= MainFrame.AbsolutePosition.Y + MainFrame.AbsoluteSize.Y then
+            dragging = true
+            dragStart = pos
+            startPos = MainFrame.Position
+            dragInput = input
+        end
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local mousePos = UserInputService:GetMouseLocation()
+        local diff = mousePos - dragStart
+        MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + diff.X, startPos.Y.Scale, startPos.Y.Offset + diff.Y)
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input == dragInput then dragging = false end
+end)
+
+-- Função de busca de alvo
+local function GetClosestPlayer()
+    local closestPlayer = nil
+    local shortestDistance = math.huge
+
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+            local rootPart = player.Character.HumanoidRootPart
+            local pos, onScreen = Camera:WorldToViewportPoint(rootPart.Position)
+            
+            if onScreen then
+                local screenPos = Vector2.new(pos.X, pos.Y)
+                local center = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
+                local distance = (screenPos - center).Magnitude
+                
+                if distance < shortestDistance and distance <= Settings.FOV_Radius then
+                    local worldDist = (rootPart.Position - Camera.CFrame.Position).Magnitude
+                    if worldDist <= Settings.MaxDistance then
+                        if Settings.WallCheck then
+                            local ray = Ray.new(Camera.CFrame.Position, (rootPart.Position - Camera.CFrame.Position).Unit * 500)
+                            local hit = workspace:FindPartOnRayWithIgnoreList(ray, {LocalPlayer.Character, player.Character})
+                            if hit then continue end
+                        end
+                        shortestDistance = distance
+                        closestPlayer = player
+                    end
+                end
+            end
+        end
+    end
+    return closestPlayer
+end
+
+-- Loop de Execução do Aimbot
+-- Loop de Execução do Aimbot
+RunService.RenderStepped:Connect(function()
+    if not Settings.Unlocked or not Settings.Enabled then return end
+    if not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then return end
+    
+    local target = GetClosestPlayer()
+    if target and target.Character and target.Character:FindFirstChild("Head") then
+        local targetPos = target.Character.Head.Position
+        local currentCF = Camera.CFrame
+        local targetCF = CFrame.new(currentCF.Position, targetPos)
+        
+        Camera.CFrame = currentCF:Lerp(targetCF, Settings.Smooth)
+    end
+end)
+
+ScreenGui.Parent = game:GetService("CoreGui")
+MainFrame.Parent = ScreenGui
+FOVCircle.Parent = ScreenGui
